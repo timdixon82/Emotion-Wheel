@@ -34,7 +34,7 @@ def main():
         def do_GET(self):
             path = unquote(urlsplit(self.path).path)
             parts = path.strip('/').split('/')
-            allowed = path in ('/', '/index.html') or (parts[0] in ('assets', 'docs'))
+            allowed = path in ('/', '/index.html') or (parts[0] in ('assets', 'pages'))
             target = (ROOT / path.lstrip('/')).resolve()
             if (not allowed or any(p.startswith('.') for p in parts) or
                     '.local.' in path or not target.is_relative_to(ROOT) or
