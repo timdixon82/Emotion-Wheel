@@ -42,9 +42,15 @@ assert.strictEqual(r.store[KEY], '1.2.3', 'first visit still remembers the versi
 r = run({ entries: [{}] });
 assert.strictEqual(r.els.whatsNewNotice.hidden, false, 'shown after an update');
 assert.strictEqual(r.els.whatsNewList.children.length, 2, 'lists every bullet');
-assert.strictEqual(r.store[KEY], '1.2.3', 'stores only the version');
+assert.strictEqual(r.store[KEY], undefined, 'key is not saved on show');
+assert.match(r.els.liveStatus.textContent, /What’s new in version 1\.2\.3 is at the top of the page/, 'show makes one polite announcement');
+assert.strictEqual(r.ctx.focused, null, 'show does not move focus');
 assert.match(r.els.whatsNewHeading.textContent, /1\.2\.3/, 'heading names the version');
+const reload = run({ entries: [{}], store: r.store });
+assert.strictEqual(reload.els.whatsNewNotice.hidden, false, 'reload before dismiss shows it again');
 r.els.whatsNewDismiss.listeners.click();
+assert.strictEqual(r.store[KEY], '1.2.3', 'dismiss stores only the version');
+assert.strictEqual(run({ entries: [{}], store: r.store }).els.whatsNewNotice.hidden, true, 'not shown after dismiss and reload');
 assert.strictEqual(r.els.whatsNewNotice.hidden, true, 'dismiss hides the notice');
 assert.strictEqual(r.ctx.focused, 'searchInput', 'dismiss moves focus to the search box');
 assert.match(r.els.liveStatus.textContent, /closed/, 'dismiss makes one announcement');

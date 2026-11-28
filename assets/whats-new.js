@@ -24,8 +24,8 @@
     const hasEntries = typeof logEntries !== 'undefined' && logEntries.length > 0;
     const action = decide({ seen, version, hasEntries, upgradeVisible: Boolean(upgrade && !upgrade.hidden) });
     if (action === 'skip' || action === 'wait') return;
-    try { localStorage.setItem(KEY, version); } catch (error) { /* Showing it again next time is harmless. */ }
-    if (action === 'remember') return;
+    const save = () => { try { localStorage.setItem(KEY, version); } catch (error) { /* Showing it again next time is harmless. */ } };
+    if (action === 'remember') { save(); return; }
     document.getElementById('whatsNewHeading').textContent = `What’s new in version ${version}`;
     const list = document.getElementById('whatsNewList');
     bullets.forEach(text => {
@@ -34,7 +34,10 @@
       list.appendChild(li);
     });
     notice.hidden = false;
+    // One polite announcement on show; focus stays where it is. The key is saved only on dismiss.
+    document.getElementById('liveStatus').textContent = `What’s new in version ${version} is at the top of the page.`;
     document.getElementById('whatsNewDismiss').addEventListener('click', () => {
+      save();
       notice.hidden = true;
       // Focus goes to the search box, the first control on the page after the notice.
       const search = document.getElementById('searchInput');
