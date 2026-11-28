@@ -2,6 +2,14 @@
 
 Published versions and changes. The app version appears in its footer. Record schema and backup format have their own versions; an app update does not necessarily change your data format.
 
+## 1.11.4
+
+Released 28 November 2026.
+
+- If saving fails, Undo and Undo delete now keep your entry, tell you what happened, and leave the Undo button available so you can try again. Before, the screen could show the entry as gone while it was still saved.
+- When Values are switched on, focus now moves to the values choices before the Note box after you choose the most specific feeling.
+- Internal: the local preview server now serves the information pages and no longer serves the internal docs folder. No saved data format changed.
+
 ## 1.11.3
 
 Released 28 November 2026.

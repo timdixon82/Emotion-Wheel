@@ -11,12 +11,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Emotion Wheel - Tracking your emotions</title>
   <meta name="description" content="A free, private emotion wheel journal. Record how you feel on your own device, with optional Google Drive sync between your devices.">
-  <script src="assets/theme.js?v=1.11.3"></script>
-  <script src="assets/version.js?v=1.11.3" defer></script>
-  <script src="assets/google-drive.js?v=1.11.3" defer></script>
-  <script src="assets/google-drive-sync.js?v=1.11.3" defer></script>
-  <script src="assets/shared-dataset-list.js?v=1.11.3" defer></script>
-  <script src="assets/google-drive-ui.js?v=1.11.3" defer></script>
+  <script src="assets/theme.js?v=1.11.4"></script>
+  <script src="assets/version.js?v=1.11.4" defer></script>
+  <script src="assets/google-drive.js?v=1.11.4" defer></script>
+  <script src="assets/google-drive-sync.js?v=1.11.4" defer></script>
+  <script src="assets/shared-dataset-list.js?v=1.11.4" defer></script>
+  <script src="assets/google-drive-ui.js?v=1.11.4" defer></script>
   <script data-goatcounter="https://emotionwheel.goatcounter.com/count" async src="https://gc.zgo.at/count.js" integrity="sha384-2UjvVpptg4JlEVgJI2PdscrjOjPcil/4F1ZvIMJ81CShQnEDSlPI+l4PfogvTLYi" crossorigin="anonymous"></script>
   <style>
     @font-face {
@@ -2364,6 +2364,7 @@ function focusNextRecordingControl(fallback = recordButton) {
   if (focusFirstVisibleControl(actualIntensityPanel)) return;
   if (focusFirstVisibleControl(sensationsPanel)) return;
   if (focusFirstVisibleControl(tagsPanel)) return;
+  if (focusFirstVisibleControl(valuesPanel)) return;
   if (focusFirstVisibleControl(bucketPanel)) return;
   if (entryComment) return entryComment.focus();
   fallback.focus();
@@ -4654,8 +4655,15 @@ undoRecordButton.addEventListener('click', () => {
   if (!lastRecordedEntry) return;
   const index = logEntries.indexOf(lastRecordedEntry);
   if (index >= 0) {
-    logEntries.splice(index, 1);
-    saveLog();
+    const originalEntries = logEntries;
+    logEntries = logEntries.filter(saved => saved !== lastRecordedEntry);
+    try {
+      saveLog();
+    } catch (error) {
+      logEntries = originalEntries;
+      liveStatus.textContent = `The last recorded emotion could not be removed. ${error.message} It is still saved. Choose Undo to try again.`;
+      return;
+    }
   }
   lastRecordedEntry = null;
   recordConfirmation.hidden = true;
@@ -4672,8 +4680,16 @@ recordAgainButton.addEventListener('click', () => {
 undoDeleteButton.addEventListener('click', () => {
   if (getReviewDataset()) return;
   if (!deletedEntryForUndo) return;
+  const originalEntries = logEntries;
+  logEntries = [...logEntries];
   logEntries.splice(deletedEntryForUndo.index, 0, deletedEntryForUndo.entry);
-  saveLog();
+  try {
+    saveLog();
+  } catch (error) {
+    logEntries = originalEntries;
+    liveStatus.textContent = `The deleted entry could not be restored. ${error.message} Choose Undo delete to try again.`;
+    return;
+  }
   deletedEntryForUndo = null;
   logActionNotice.hidden = true;
   renderAll();
@@ -5033,8 +5049,8 @@ showDescriptionsBox.addEventListener('change', () => {
 scheduleLoggingStreakRefresh();
 checkLocalDataSchema();
 </script>
-<script src="assets/emotion-descriptions.js?v=1.11.3"></script>
-<script src="assets/emotion-search.js?v=1.11.3"></script>
+<script src="assets/emotion-descriptions.js?v=1.11.4"></script>
+<script src="assets/emotion-search.js?v=1.11.4"></script>
 <script>
 // Emotion search (display only). Reads the emotions array and the descriptions.
 // It sets selectedInner, selectedMiddle and selectedOuter exactly as the step
