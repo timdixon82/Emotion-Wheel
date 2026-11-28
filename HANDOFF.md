@@ -26,9 +26,9 @@ None.
 
 ## Notes
 
-- Released 1.11.2 (tag v1.11.2, live, GitHub Releases for 1.11.0, 1.11.1 and 1.11.2 created). Search by name and description, descriptions for all 114 emotions, Capture settings at the top with the Show and read descriptions tickbox inside it, Main feeling, More specific feeling and Most specific feeling labels (display only, CSV too). No saved data format change (schema 5). Old file types checked by Carol in a real browser.
-- Unreleased on main: version query on every local script (PR 42), project map refresh (PR 41). Ships with the next release.
+- On main: 1.11.3 (pull request 44). Record this emotion is the last control in Review and record again; the Add detail section after Record is removed. Tick, thicker border and aria-disabled Record kept. Schema unchanged (5). Template sync 1.15.2 merged (pull request 45). Not yet tagged or released on GitHub: tag v1.11.3 and create the release when Tim asks.
+- Carol passed the combined review in a browser. A follow-up check passed: Tab order is Note, Record, Reset selection (Shift+Tab reverses it), and selected step buttons show a tick and a 4px double border against 2px solid unselected. Steps 1 and 2 were not Tabbed through from the page top.
 - CI: npm test now runs all 17 test files; ci.yml untouched. Gitleaks ignores one public Drive picker browser key (.gitleaksignore). Tim checked its Google Cloud limits.
-- Open follow-ups: long "Use X to prepare" table row button labels; stale-entry guard on Save detail; clear Save detail timer on edit and Reset; Drive tag test order; Phase 1 still shows the Note box in Add detail; steps 2 and 3 always show and the Selected summary is not at the top (R4, R5).
-- Team master, from a team-root session: command gate hardening, exact adm-zip and basic-ftp pins in the template; then re-sync this project (template 1.15.1 applied, master 1.15.2).
+- Open follow-ups: long "Use X to prepare" table row button labels; Drive tag test order; steps 2 and 3 always show and the Selected summary is not at the top (R4, R5). The Save detail items (stale-entry guard, timer) went with the removed Add detail section and are likely obsolete.
+- Lint shows 5 errors in untracked scratch files under outputs/; not in the repository.
 - Tim can clear merged local branches with scripts/tidy-branches.sh.
