@@ -14,17 +14,16 @@ const stored = new Map();
 let failSave = false;
 let renderCount = 0;
 const context = vm.createContext({
-  Date, clearTimeout, setTimeout, detailStatusTimer: undefined, liveStatusTimer: undefined, crypto: require('node:crypto').webcrypto,
+  Date, clearTimeout, setTimeout, liveStatusTimer: undefined, crypto: require('node:crypto').webcrypto,
   document: { getElementById: node, querySelector: () => ({ value: 'No' }) },
   localStorage: { getItem: key => stored.get(key) || null, setItem: (key, value) => stored.set(key, value) },
   dailyLogCongratulationsKey: 'daily', lastCongratulatedDay: '', editingEntry: null,
   expectedIntensity: { value: '3' }, actualIntensity: { value: '3' },
   logEntries: [], selectedInner: 'Happy', selectedMiddle: null, selectedOuter: null,
   entryComment: { value: '' }, liveStatus: node('liveStatus'),
-  recordConfirmation: node('confirmation'), recordConfirmationHeading: node('heading'),
+  recordButton: node('recordButton'), recordConfirmation: node('confirmation'), recordConfirmationHeading: node('heading'),
   recordConfirmationText: node('confirmationText'), undoRecordButton: node('undo'),
   lastRecordedEntry: null, getReviewDataset: () => null,
-  detailEntry: null, detailStatus: node('detailStatus'), loadEntryAnswers() {}, recordButton: node('recordButton'),
   getSelectionLevel: () => 'Inner circle', getEntryPathLabel: entry => entry.inner,
   saveLog() { if (failSave) throw new Error('Storage full'); stored.set('records', JSON.stringify(context.logEntries)); },
   clearEntryForm() { context.selectedInner = null; context.entryComment.value = ''; },
@@ -32,7 +31,7 @@ const context = vm.createContext({
 });
 vm.runInContext(html.match(/const valueFrameworks = \[[\s\S]*?const valueCatalog = [^\n]*;\n/)[0], context);
 vm.runInContext(html.match(/const defaultSettings = \{[\s\S]*?\n};/)[0], context);
-for (const name of ['normalizeTags', 'valueKey', 'normalizeValues', 'normalizeSettings', 'isPhaseOneSettings', 'isPhaseTwoSettings', 'getIntensityComparison', 'getRecordingAlignment', 'applyRecordingRatings', 'applyOptionalAnswers', 'getLoggingStreak', 'getLocalLoggingDate', 'showDailyLogCongratulations']) {
+for (const name of ['normalizeTags', 'valueKey', 'normalizeValues', 'normalizeSettings', 'isPhaseOneSettings', 'isPhaseTwoSettings', 'getIntensityComparison', 'getRecordingAlignment', 'applyRecordingRatings', 'getLoggingStreak', 'getLocalLoggingDate', 'showDailyLogCongratulations']) {
   vm.runInContext(html.match(new RegExp(`function ${name}\\([\\s\\S]*?\\n}`))[0], context);
 }
 const normalize = settings => context.normalizeSettings(settings);

@@ -2,8 +2,11 @@
 
 Published versions and changes. The app version appears in its footer. Record schema and backup format have their own versions; an app update does not necessarily change your data format.
 
-## Unreleased
+## 1.11.3
 
+Released 28 November 2026.
+
+- Record this emotion is the last step again. The optional questions come before it in Review and record, and the separate Add detail section after Record is gone. The tick and thicker border on selected steps stay, and focus stays on Record after you save.
 - Internal tidy: the Google Drive script now uses the same cache query as the other scripts, every local script now carries the same cache query, and the release check requires it on every local script tag. No saved data format changed.
 
 ## 1.11.2
