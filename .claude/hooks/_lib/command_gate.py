@@ -94,7 +94,9 @@ def walk(cmd):
         elif state == "s":
             if c == "'":
                 state = "n"
-            out.append(" " if c in "\n\r" else c)
+            # A quoted newline or carriage return becomes \x01, not a space, so git_parts
+            # can still see it in a -C path (round 2, Jed finding 1).
+            out.append("\x01" if c in "\n\r" else c)
         else:
             if c in "$`\0":
                 return None
@@ -106,7 +108,7 @@ def walk(cmd):
                 return None
             if c == '"':
                 state = "n"
-            out.append(" " if c in "\n\r" else c)
+            out.append("\x01" if c in "\n\r" else c)
         i += 1
     if state != "n":
         return None
@@ -139,6 +141,8 @@ def scan(tokens, short, other, longs):
         t = tokens[k]
         k += 1
         if t == "--":
+            # Safe to stop: everything after a bare double dash is positional (a
+            # path or ref), never an option, and the gate only looks for options.
             break
         if t.startswith("--"):
             name, eq, val = t[2:].partition("=")
@@ -287,29 +291,78 @@ def push_allowed(toks, directory):
     return True
 
 
-def git_parts(tokens, cwd):
-    """For 'git [-C path] ...' return (args after git, directory it runs in), else None."""
+def inside_project(path, project):
+    """True if path, with links resolved, is the project directory or inside it.
+
+    Fails closed: an empty or unresolvable project, or the filesystem root, is False.
+    """
+    if not path or not project:
+        return False
+    try:
+        root = os.path.realpath(project)
+        real = os.path.realpath(path)
+    except (OSError, ValueError):
+        return False
+    if not root or root == os.sep:
+        return False
+    return real == root or real.startswith(root + os.sep)
+
+
+def git_parts(tokens, cwd, project):
+    """For 'git [-C path] ...' return (args after git, directory it runs in), else None.
+
+    The directory (hook cwd, or -C resolved with links) must be the project or inside it.
+    """
     if tokens[:1] != ["git"]:
         return None
-    rest, directory = tokens[1:], cwd or None
+    if not project or (cwd and not inside_project(cwd, project)):
+        return None
+    rest, directory = tokens[1:], (os.path.realpath(cwd) if cwd else None)
     if rest[:1] == ["-C"]:
         p = rest[1] if len(rest) > 2 else ""
         if not p or p.startswith("-") or ".." in p.split("/"):
             return None
+        if any(ord(ch) < 32 or ord(ch) == 127 for ch in p):
+            return None  # a control character: the shell and the gate could read it differently
         if p.startswith("/"):
             directory = p
         elif cwd:
             directory = os.path.join(cwd, p)
         else:
             return None  # relative path and no cwd: cannot resolve
+        if not inside_project(directory, project):
+            return None
+        directory = os.path.realpath(directory)
         rest = rest[2:]
     return rest, directory
+
+
+def mcp_ok(tool, owner, repo, head, project):
+    """GitHub MCP write tools: owner and repo must be this project's origin (any case);
+    a pull request head 'owner:branch' must stay within the origin owner."""
+    origin = origin_slug(project)
+    if not project or origin is None or not owner or not repo:
+        return False
+    o, r = origin.split("/")
+    if owner.lower() != o or repo.lower() != r:
+        return False
+    if tool == "mcp__github__create_pull_request" and ":" in head:
+        return head.split(":")[0].lower() == o
+    return True
 
 
 GH = {("pr", "create"): 3, ("pr", "comment"): 4, ("issue", "comment"): 4, ("issue", "create"): 5}
 
 
+def mcp_main():
+    print("ok" if mcp_ok(os.environ.get("_HOOK_TOOL", ""), os.environ.get("_HOOK_OWNER", ""),
+                         os.environ.get("_HOOK_REPO", ""), os.environ.get("_HOOK_HEAD", ""),
+                         os.environ.get("_HOOK_PROJECT", "")) else "refuse")
+
+
 def main():
+    if os.environ.get("_HOOK_MODE") == "mcp":
+        return mcp_main()
     cmd = os.environ.get("_HOOK_ACTION", "")
     project = os.environ.get("_HOOK_PROJECT", "")
     cwd = os.environ.get("_HOOK_CWD", "")
@@ -322,13 +375,16 @@ def main():
     if tokens[:1] in (["git"], ["gh"]) and any(re.match(r"-[A-Za-z]+=", t) for t in tokens):
         print("refuse")  # a short option with an attached '=' value: not parsed, prompt
         return
-    g = git_parts(tokens, cwd)
+    g = git_parts(tokens, cwd, project)
     if g:
         rest, directory = g
         if branch_ok(rest):
             ok.append(0)
         if rest[:1] == ["commit"] and tokens[1:2] != ["-C"] and commit_ok(rest[1:]):
-            ok.append(1)
+            # A commit on main or master, or on a detached HEAD, is not pre-approved.
+            b = current_branch(directory)
+            if b is not None and strip_heads(b.lower()) not in PROTECTED:
+                ok.append(1)
         if rest[:1] == ["push"] and push_allowed(rest[1:], directory):
             ok.append(2)
     elif tokens[:1] == ["gh"] and tuple(tokens[1:3]) in GH:
