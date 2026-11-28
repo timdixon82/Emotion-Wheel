@@ -21,8 +21,6 @@ const context = vm.createContext({
   tagsButtons: group(tags), valuesButtons: group(values), sensationsButtons: group(sensations),
   renderBucketLevel() { bucketRendered++; }
 });
-// clearEntryForm clears the selection, then calls clearDetailFields for every optional answer (split out when Add detail moved after Record).
-vm.runInContext(html.match(/function clearDetailFields\(\) \{[\s\S]*?\n}/)[0], context);
 vm.runInContext(html.match(/function clearEntryForm\(\) \{[\s\S]*?\n}/)[0], context);
 context.clearEntryForm();
 
@@ -48,6 +46,5 @@ assert.match(html.match(/resetButton\.addEventListener\('click'[\s\S]*?\n}\);/)[
 assert.match(html.match(/function startNewEntry\(\) \{[\s\S]*?\n}/)[0], /clearEntryForm\(\);\s*renderAll\(\);/, 'Start a new entry clears then redraws');
 
 // Edit mode still loads saved values after clearing.
-assert.match(html.match(/function prepareEntry\([\s\S]*?\n}/)[0], /clearEntryForm\(\);[\s\S]*loadEntryAnswers\(entry\);/, 'edit mode loads saved answers');
-assert.match(html.match(/function loadEntryAnswers\([\s\S]*?\n}/)[0], /renderValues\(entry\.values \|\| \[\]\);/, 'saved values are loaded');
+assert.match(html.match(/function prepareEntry\([\s\S]*?\n}/)[0], /clearEntryForm\(\);[\s\S]*renderValues\(entry\.values \|\| \[\]\);/, 'edit mode loads saved values');
 console.log('clear-entry-form tests passed');
