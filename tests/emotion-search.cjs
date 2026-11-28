@@ -370,7 +370,9 @@ class El {
   all(test, out = []) { this.children.forEach(c => { if (test(c)) out.push(c); c.all(test, out); }); return out; }
   querySelectorAll(sel) { return this.all(c => sel[0] === '.' ? c.className.split(' ').includes(sel.slice(1)) : c.tagName === sel); }
   querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
-  focus() { ctx.focused = this; }
+  focus() { ctx.focused = this; doc.activeElement = this; }
+  scrollIntoView(o) { ctx.scrolled.push([this, o]); }
+  getClientRects() { return ctx.visible ? [1] : []; }
 }
 const nodes = {};
 const doc = new El('document');
@@ -384,7 +386,10 @@ const ctx = vm.createContext({
   emotions, selectedInner: null, selectedMiddle: null, selectedOuter: null,
   selectionText: new El('p'), recordButton: nodes.recordButton = new El('button'), resetButton: nodes.resetButton = new El('button'),
   getReviewDataset: () => ctx.review, review: null,
-  renderAll() { log.renderAll++; }, focusNextRecordingControl() { log.nextControl++; }, focused: null
+  renderAll() { log.renderAll++; }, focusNextRecordingControl() { log.nextControl++; ctx.focused = nodes.nextControl = nodes.nextControl || new El('input'); doc.activeElement = ctx.focused; },
+  focusFirstButton(container) { ctx.focused = container.querySelector('button') || nodes.recordButton; doc.activeElement = ctx.focused; },
+  middleButtons: nodes.middleButtons = new El('div'), outerButtons: nodes.outerButtons = new El('div'),
+  recordJustSaved: false, visible: true, scrolled: [], focused: null
 });
 vm.runInContext('var window = this;', ctx);
 vm.runInContext(fs.readFileSync(path.join(root, 'assets/emotion-descriptions.js'), 'utf8'), ctx);
@@ -408,11 +413,19 @@ check('choosing renders the page and moves focus to the next recording control',
 type('mad');
 resultFor('Anger|Mad').fire('click');
 check('choosing a middle result sets inner and middle and clears outer', ctx.selectedInner === 'Anger' && ctx.selectedMiddle === 'Mad' && ctx.selectedOuter === null);
-check('choosing a middle result moves focus to the Step 3 heading', nodes['outer-heading'] === ctx.focused);
+const firstOuter = new El('button'); nodes.outerButtons.appendChild(firstOuter);
+type('mad');
+resultFor('Anger|Mad').fire('click');
+check('choosing a middle result moves focus to the first Step 3 button', firstOuter === ctx.focused);
+check('choosing scrolls the target into view, nearest', ctx.scrolled.length && ctx.scrolled[ctx.scrolled.length - 1][0] === firstOuter && ctx.scrolled[ctx.scrolled.length - 1][1].block === 'nearest');
+check('choosing closes the results and clears the search status', list.hidden && list.children.length === 0 && nodes.searchStatus.textContent === '');
 type('anger');
 resultFor('Anger').fire('click');
 check('choosing an inner result clears middle and outer', ctx.selectedInner === 'Anger' && ctx.selectedMiddle === null && ctx.selectedOuter === null);
-check('choosing an inner result moves focus to the Step 2 heading', nodes['middle-heading'] === ctx.focused);
+const firstMiddle = new El('button'); nodes.middleButtons.appendChild(firstMiddle);
+type('anger');
+resultFor('Anger').fire('click');
+check('choosing an inner result moves focus to the first Step 2 button', firstMiddle === ctx.focused);
 type('inferior');
 resultFor('Fear|Insecure|Inferior').fire('click');
 check('a duplicate name selects its own path', ctx.selectedInner === 'Fear' && ctx.selectedMiddle === 'Insecure' && ctx.selectedOuter === 'Inferior');
@@ -434,6 +447,19 @@ type('anger');
 ctx.selectedInner = null;
 nodes.recordButton.fire('click');
 check('Record clears the search once the selection is cleared', input.value === '' && list.hidden);
+check('Record with nothing selected does not move focus to the search box', ctx.focused !== input);
+type('anger');
+ctx.selectedInner = null; ctx.recordJustSaved = true;
+nodes.recordButton.fire('click');
+check('after a successful save focus moves to the search box and the flag is cleared', ctx.focused === input && ctx.recordJustSaved === false);
+ctx.focused = nodes.recordButton; ctx.recordJustSaved = true; ctx.visible = false;
+nodes.recordButton.fire('click');
+check('if the search box is not visible focus stays on Record', ctx.focused === nodes.recordButton);
+ctx.visible = true; ctx.review = { label: 'shared' }; doc.fire('reviewdatasetchange');
+ctx.focused = nodes.recordButton; ctx.recordJustSaved = true;
+nodes.recordButton.fire('click');
+check('in review dataset mode focus stays on Record', ctx.focused === nodes.recordButton);
+ctx.review = null; doc.fire('reviewdatasetchange');
 type('anger');
 ctx.selectedInner = 'Anger';
 nodes.recordButton.fire('click');

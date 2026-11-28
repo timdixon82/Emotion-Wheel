@@ -18,6 +18,10 @@ const version = versionSource.match(/APP_VERSION = '([^']+)'/)?.[1];
 assert.match(version || '', /^\d+\.\d+\.\d+$/, 'APP_VERSION must use major.minor.patch');
 assert.match(changelog, new RegExp(`^## ${version.replaceAll('.', '\\.')}\\n`, 'm'), 'The current version needs a changelog entry');
 
+const whatsNew = versionSource.match(/WHATS_NEW = \[([\s\S]*?)\];/)?.[1] || '';
+assert.ok((whatsNew.match(/^\s*'/gm) || []).length >= 1, 'assets/version.js needs at least one What\u2019s new line for the current version');
+assert.ok(app.includes('assets/whats-new.js?v=' + version), 'index.html must load the What\u2019s new notice script');
+
 for (const file of ['index.html', 'pages/about.html', 'pages/accessibility.html', 'pages/help.html', 'pages/licence.html', 'pages/privacy.html']) {
   const source = read(file);
   assert.match(source, new RegExp(`assets/version\\.js\\?v=${version.replaceAll('.', '\\.')}`), `${file} must request the current version script`);

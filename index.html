@@ -11,12 +11,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Emotion Wheel - Tracking your emotions</title>
   <meta name="description" content="A free, private emotion wheel journal. Record how you feel on your own device, with optional Google Drive sync between your devices.">
-  <script src="assets/theme.js?v=1.11.4"></script>
-  <script src="assets/version.js?v=1.11.4" defer></script>
-  <script src="assets/google-drive.js?v=1.11.4" defer></script>
-  <script src="assets/google-drive-sync.js?v=1.11.4" defer></script>
-  <script src="assets/shared-dataset-list.js?v=1.11.4" defer></script>
-  <script src="assets/google-drive-ui.js?v=1.11.4" defer></script>
+  <script src="assets/theme.js?v=1.11.5"></script>
+  <script src="assets/version.js?v=1.11.5" defer></script>
+  <script src="assets/google-drive.js?v=1.11.5" defer></script>
+  <script src="assets/google-drive-sync.js?v=1.11.5" defer></script>
+  <script src="assets/shared-dataset-list.js?v=1.11.5" defer></script>
+  <script src="assets/google-drive-ui.js?v=1.11.5" defer></script>
   <script data-goatcounter="https://emotionwheel.goatcounter.com/count" async src="https://gc.zgo.at/count.js" integrity="sha384-2UjvVpptg4JlEVgJI2PdscrjOjPcil/4F1ZvIMJ81CShQnEDSlPI+l4PfogvTLYi" crossorigin="anonymous"></script>
   <style>
     @font-face {
@@ -218,12 +218,13 @@
     .search-results li { margin-bottom: .35rem; }
     .search-results li.level-middle { margin-left: 1rem; }
     .search-results li.level-outer { margin-left: 2rem; }
-    .result-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: stretch; }
-    .result-select { flex: 1 1 10rem; min-width: 10rem; overflow-wrap: anywhere; }
+    .result-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; align-items: stretch; }
+    .result-select { min-width: 0; overflow-wrap: anywhere; }
+    .result-select:only-child { grid-column: 1 / -1; }
     .result-select .tick { display: none; }
     .result-select[aria-pressed="true"] { border: 5px double var(--text); }
     .result-select[aria-pressed="true"] .tick { display: inline; }
-    .desc-toggle { flex: none; min-width: 2.75rem; }
+    .desc-toggle { min-width: 2.75rem; min-height: 2.75rem; padding: .5rem .75rem; white-space: nowrap; }
     .desc-toggle::before { content: "+ " / ""; font-weight: 700; }
     .desc-toggle[aria-expanded="true"]::before { content: "- " / ""; }
     .desc-toggle[aria-expanded="true"] { border: 5px double var(--text); }
@@ -231,6 +232,16 @@
     .result-desc { border-left: 6px solid var(--border); }
     .result-tip { padding: .5rem .75rem; background: var(--panel); color: var(--text); border: 2px solid var(--border); border-radius: .5rem; }
     .result-desc p { margin: 0; }
+    @media (max-width: 40rem) {
+      .search-results li.level-middle { margin-left: .5rem; }
+      .search-results li.level-outer { margin-left: 1rem; }
+      .result-select { padding: .75rem; }
+      .result-desc, .result-tip { margin-left: 0; padding: .25rem .5rem; }
+    }
+    @media (max-width: 22.5rem) {
+      .result-row { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
+      .desc-toggle { justify-content: flex-start; }
+    }
     .result-desc .match-note { color: var(--muted); font-style: italic; margin: 0 0 .35rem; }
     .search-results mark { background: var(--text); color: var(--bg); font-weight: 700; text-decoration: underline 3px; text-underline-offset: 3px; padding: 0 .15em; }
     @media (forced-colors: active) {
@@ -363,7 +374,7 @@
       background: var(--emotion-colour); border: 1px solid var(--border);
     }
     .backup-version { white-space: pre-wrap; overflow-wrap: anywhere; }
-    #dataUpgradeDialog { background: var(--panel); color: var(--text); border: 2px solid var(--border); border-radius: .625rem; padding: 1.25rem; margin-bottom: 1.25rem; }
+    #dataUpgradeDialog, #whatsNewNotice { background: var(--panel); color: var(--text); border: 2px solid var(--border); border-radius: .625rem; padding: 1.25rem; margin-bottom: 1.25rem; }
     #backupConflictDialog { max-width: min(48rem, 90vw); max-height: 85vh; overflow: auto; background: var(--bg); color: var(--text); border: 2px solid var(--border); border-radius: .625rem; padding: 1.25rem; }
     .log-filters { margin: 1rem 0; }
     .log-filter-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
@@ -614,6 +625,11 @@
     <p id="dataUpgradeStatus" role="status"></p>
   </section>
   <p class="intro">Record your emotions and explore patterns over time.</p>
+  <section hidden id="whatsNewNotice" aria-labelledby="whatsNewHeading" tabindex="-1">
+    <h2 id="whatsNewHeading">What’s new in this version</h2>
+    <ul id="whatsNewList"></ul>
+    <button type="button" id="whatsNewDismiss">Dismiss What’s new</button>
+  </section>
 
   <section id="entryPanel" class="workspace-panel" aria-label="Entry" tabindex="-1">
     <p id="loggingStreak" class="logging-streak" role="status" aria-live="polite" hidden></p>
@@ -1767,6 +1783,7 @@ const upgradeDisabledControls = new Map();
 let upgradeEditingObserver;
 let pendingLoadMode = 'merge';
 let lastRecordedEntry = null;
+let recordJustSaved = false; // set by Record after a successful save; a later listener reads and clears it
 let deletedEntryForUndo = null;
 let editingEntry = null;
 let currentAppView = 'entry';
@@ -4860,6 +4877,7 @@ recordButton.addEventListener('click', () => {
     return;
   }
   lastRecordedEntry = entry;
+  recordJustSaved = true;
   const recordedPath = getEntryPathLabel(entry);
   editingEntry = null;
   clearEntryForm();
@@ -4875,7 +4893,7 @@ recordButton.addEventListener('click', () => {
   recordConfirmationText.textContent = `${recordedPath} was ${previousEntry ? 'updated' : 'saved'} on this device.`;
   undoRecordButton.hidden = Boolean(previousEntry);
   recordConfirmation.hidden = false;
-  // Focus stays on Record. One polite status carries the whole message, including the levels and the streak shown on screen.
+  // Focus lands on Record first; a later listener (see recordJustSaved) may move it on. One polite status carries the whole message, including the levels and the streak shown on screen.
   recordButton.focus();
   liveStatus.textContent = [
     `${recordConfirmationHeading.textContent}. ${recordConfirmationText.textContent}`,
@@ -5049,8 +5067,9 @@ showDescriptionsBox.addEventListener('change', () => {
 scheduleLoggingStreakRefresh();
 checkLocalDataSchema();
 </script>
-<script src="assets/emotion-descriptions.js?v=1.11.4"></script>
-<script src="assets/emotion-search.js?v=1.11.4"></script>
+<script src="assets/emotion-descriptions.js?v=1.11.5"></script>
+<script src="assets/emotion-search.js?v=1.11.5"></script>
+<script src="assets/whats-new.js?v=1.11.5" defer></script>
 <script>
 // Emotion search (display only). Reads the emotions array and the descriptions.
 // It sets selectedInner, selectedMiddle and selectedOuter exactly as the step
@@ -5292,18 +5311,22 @@ checkLocalDataSchema();
     h.focus();
   }
 
-  // Sets the same state as the step buttons, then renders the same way. Focus
-  // goes to the next place: Step 2 or Step 3 heading, or the next recording
-  // control (which honours the capture settings of every phase). The page's own
-  // status line announces the selection.
+  // Sets the same state as the step buttons, then renders the same way. The
+  // results close, and focus goes where the step buttons send it: the first
+  // button of the next step, or the next recording control (which honours the
+  // capture settings of every phase). The page's own status line announces
+  // the chosen path once; the search status is cleared.
   function choose(r) {
     selectedInner = r.parts[0];
     selectedMiddle = r.parts[1] || null;
     selectedOuter = r.parts[2] || null;
+    clearSearch();
     renderAll();
     if (r.level === 'outer') focusNextRecordingControl();
-    else if (r.level === 'middle') focusHeading('outer-heading');
-    else focusHeading('middle-heading');
+    else if (r.level === 'middle') focusFirstButton(outerButtons, recordButton);
+    else focusFirstButton(middleButtons, recordButton);
+    const target = document.activeElement;
+    if (target && target.scrollIntoView) target.scrollIntoView({ block: 'nearest' });
   }
 
   // The selection can change from other routes (step buttons, edit, undo,
@@ -5388,7 +5411,16 @@ checkLocalDataSchema();
 
   // Record and Reset clear the search. A failed save keeps the selection, so
   // the search stays too.
-  recordButton.addEventListener('click', () => { if (!selectedInner) clearSearch(); });
+  // After a successful save (recordJustSaved), focus moves to the search
+  // box so the next entry can start at once. When search is off (review dataset
+  // mode) or not visible, focus stays on Record. The Record handler makes the
+  // one announcement.
+  recordButton.addEventListener('click', () => {
+    if (!selectedInner) clearSearch();
+    const saved = recordJustSaved;
+    recordJustSaved = false;
+    if (saved && !input.disabled && input.getClientRects().length) input.focus();
+  });
   resetButton.addEventListener('click', clearSearch);
 
   // Review dataset mode: Entry is read only, as Record is. Search is turned off
