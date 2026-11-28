@@ -1,6 +1,6 @@
 # Brief: patch 1.11.4, undo failure, values focus, preview server
 
-Status: active
+Status: done
 Tier: 1 (user-facing fix touching record storage handling; run scripts/tier-suggest.sh once the branch has commits and raise the tier if it says so)
 Mockup mode: not applicable
 
