@@ -1,6 +1,6 @@
 # Brief: restore Record as the last step
 
-Status: active
+Status: done
 Tier: 1 (rated by Sonja; user-facing layout change on an app holding personal emotional records. Run scripts/tier-suggest.sh once the branch has commits and raise the tier if it says so)
 Mockup mode: not applicable
 
