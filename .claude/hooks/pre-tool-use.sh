@@ -169,7 +169,7 @@ if [ "$tool_name" = "Bash" ]; then
   esac
 fi
 
-# The two GitHub file-writing tools commit to a named branch. Allow them only
+# The two GitHub file-writing tools and create_branch name a branch. Allow them only
 # when .tool_input.branch is a string that is not main or master (any
 # refs/heads/ or heads/ form, any case). Missing or odd means prompt.
 mcp_branch_ok() {
@@ -187,6 +187,25 @@ mcp_branch_ok() {
     ""|main|master|head|refs/*) return 1 ;;
   esac
   return 0
+}
+
+# The six GitHub write tools name their target in .tool_input.owner and .repo.
+# Allow only when both are strings naming this project's origin (any case). For a
+# pull request, a head of the form owner:branch must also stay within that owner.
+# Missing or odd values mean prompt. The slug logic lives in _lib/command_gate.py.
+mcp_repo_ok() {
+  local owner repo head out
+  # jq checks the raw value, because command substitution drops a trailing newline.
+  # A string with a control character or leading or trailing whitespace becomes "".
+  local jqdef='def clean: type == "string" and (test("[\u0000-\u001f\u007f]") | not) and (test("^\\s|\\s$") | not);'
+  owner=$(printf '%s' "$input" | jq -r "$jqdef"'if (.tool_input.owner | clean) then .tool_input.owner else "" end' 2>/dev/null)
+  repo=$(printf '%s' "$input" | jq -r "$jqdef"'if (.tool_input.repo | clean) then .tool_input.repo else "" end' 2>/dev/null)
+  # A head that is present but not a clean string becomes "?:", which never matches the owner.
+  head=$(printf '%s' "$input" | jq -r "$jqdef"'if (.tool_input.head | clean) then .tool_input.head elif (.tool_input.head | type) == "null" then "" else "?:" end' 2>/dev/null)
+  out=$(_HOOK_MODE=mcp _HOOK_TOOL="$tool_name" _HOOK_OWNER="$owner" _HOOK_REPO="$repo" \
+    _HOOK_HEAD="$head" _HOOK_PROJECT="$CLAUDE_PROJECT_DIR" \
+    python3 "$(dirname "${BASH_SOURCE[0]}")/_lib/command_gate.py" 2>/dev/null)
+  [ "$out" = "ok" ]
 }
 
 work_dir="$CLAUDE_PROJECT_DIR/.claude/work"
@@ -268,7 +287,11 @@ if [ -n "$current_id" ] && [ -f "$brief" ]; then
       elif printf '%s' "$tool_name" | grep -qE "$matched_pat"; then
         matched=1
         case "$tool_name" in
-          mcp__github__create_or_update_file|mcp__github__push_files)
+          mcp__github__create_branch|mcp__github__create_or_update_file|mcp__github__push_files|mcp__github__create_pull_request|mcp__github__add_issue_comment|mcp__github__create_issue)
+            mcp_repo_ok || matched=0 ;;
+        esac
+        case "$tool_name" in
+          mcp__github__create_branch|mcp__github__create_or_update_file|mcp__github__push_files)
             mcp_branch_ok || matched=0 ;;
         esac
       fi
