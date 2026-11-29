@@ -1,6 +1,6 @@
 # Brief: patch 1.11.5, search layout, search focus, focus after Record, What's new notice
 
-Status: active
+Status: done
 Tier: 1 (user-facing change, no personal data handling change; run scripts/tier-suggest.sh once the branch has commits and raise the tier if it says so)
 Mockup mode: not applicable
 

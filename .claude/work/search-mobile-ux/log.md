@@ -14,3 +14,5 @@
 - [2026-11-28 23:54:32] subagent completed
 - [2026-11-28 23:57:35] subagent completed
 - 2026-11-28 Sean: Carol's two What's new gaps fixed. One polite announcement on show (no focus move). Last-seen key now saved only on dismiss (first-visit remember unchanged). tests/whats-new.cjs updated; npm run test 20/20 pass. Pa11y and axe are CI-only (not installed locally).
+- [2026-11-28 23:58:35] subagent completed
+- [2026-11-28 23:59:47] subagent completed
