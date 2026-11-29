@@ -36,7 +36,9 @@ for (const gone of ['addDetailSection', 'addDetailHeading', 'skipToAddDetail', '
 // Tim's decisions stay: Record uses aria-disabled, and Record keeps focus after saving.
 assert.match(html, /recordButton\.setAttribute\('aria-disabled'/, 'Record uses aria-disabled');
 assert.match(html, /\.button-grid button\[aria-pressed="true"\]::before/, 'selected step buttons keep the tick');
-assert.match(html.match(/lastRecordedEntry = entry;[\s\S]*?\n\}\);/)[0], /recordButton\.focus\(\);/, 'focus stays on Record after saving');
+assert.match(html.match(/lastRecordedEntry = entry;[\s\S]*?\n\}\);/)[0], /recordJustSaved = true;[\s\S]*recordButton\.focus\(\);/, 'Record flags a successful save and keeps focus on Record as the fallback');
+// Tim, 2026-11-28 (Q-EW14 a): after a successful save focus moves to the search box, replacing Q-EW2 a.
+assert.match(html, /const saved = recordJustSaved;[\s\S]*?if \(saved && !input\.disabled && input\.getClientRects\(\)\.length\) input\.focus\(\);/, 'focus moves to the search box after a successful save');
 
 // Capture settings stay at the top of the entry panel.
 assert.ok(html.indexOf('id="capture-settings"') < html.indexOf('id="visual-wheel"'), 'Capture settings stay at the top');

@@ -2,6 +2,16 @@
 
 Published versions and changes. The app version appears in its footer. Record schema and backup format have their own versions; an app update does not necessarily change your data format.
 
+## 1.11.5
+
+Released 28 November 2026.
+
+- Search results are tidier on narrow screens: the Description button sits beside each result, and drops under it only on the narrowest screens.
+- After you choose a search result, the results close and focus moves to the first choice in the next step, as the step buttons do. For the most specific feeling, focus goes to the next recording control.
+- After you press Record and the save works, focus moves to the search box. If search is off, focus stays on Record.
+- A dismissible What's new notice now appears once after each update, near the top of the page. It does not appear on your first ever visit. If the data update box shows, that comes first and the notice waits. It stores only the last version seen, under a new browser storage key, and no personal data.
+- No saved data format changed.
+
 ## 1.11.4
 
 Released 28 November 2026.
