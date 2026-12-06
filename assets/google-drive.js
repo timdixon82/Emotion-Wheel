@@ -15,6 +15,32 @@
     return value;
   }
 
+  // Reads Google's short error reason so a rejected request explains itself.
+  // Only plain text is kept, capped in length, and shown with textContent.
+  async function driveErrorReason(response) {
+    try {
+      if (!response.body) return '';
+      const reader = response.body.getReader();
+      const chunks = [];
+      let size = 0;
+      while (size < 4096) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        size += value.byteLength;
+      }
+      await reader.cancel().catch(() => {});
+      const bytes = new Uint8Array(size);
+      let offset = 0;
+      for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+      const body = JSON.parse(new TextDecoder().decode(bytes.subarray(0, 4096)));
+      const raw = body?.error?.message || body?.error?.errors?.[0]?.reason || '';
+      return String(raw).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+    } catch {
+      return '';
+    }
+  }
+
   function validFileId(value) {
     if (typeof value !== 'string' || !/^[A-Za-z0-9_-]{10,200}$/.test(value)) {
       throw new Error('Invalid Google Drive file ID.');
@@ -112,7 +138,16 @@
         }
         if (response.status === 412) { const error = new Error('The Drive file changed elsewhere. Sync paused; your local data is kept.'); error.code = 'drive-conflict'; throw error; }
         if (response.status === 429) throw new Error('Google Drive is busy. Try again later.');
-        throw new Error(`Google Drive could not complete the request (HTTP ${response.status}). Your local data is unchanged.`);
+        if (response.status === 400) {
+          const reason = await driveErrorReason(response);
+          const nextSteps = operation === 'syncing the backup'
+            ? ' Choose Sync Now to try again. If it keeps failing, choose Save to Drive to make a fresh copy.'
+            : ' Try again. If it keeps failing, check your Google account.';
+          const error = new Error(`Google Drive rejected the request (HTTP 400${reason ? `: ${reason}` : ''}). Your local data is unchanged.${nextSteps}`);
+          error.code = 'drive-rejected';
+          throw error;
+        }
+        throw new Error(`Google Drive could not complete the request (HTTP ${response.status}). Your local data is unchanged. Wait a few minutes, then try again.`);
       }
       return response;
     }
@@ -390,7 +425,7 @@
       const content = JSON.stringify(backup);
       if (new TextEncoder().encode(content).byteLength > MAX_BACKUP_BYTES) throw new Error('The backup is too large to sync.');
       const generation = this.#generation;
-      const response = await this.#request(`https://www.googleapis.com/upload/drive/v2/files/${fileId}?uploadType=media&newRevision=true&pinned=true&fields=id,etag,headRevisionId`, {
+      const response = await this.#request(`https://www.googleapis.com/upload/drive/v2/files/${fileId}?uploadType=media&newRevision=true&fields=id,etag,headRevisionId`, {
         method: 'PUT', headers: { 'Content-Type': 'application/json; charset=UTF-8', 'If-Match': expectedEtag }, body: content
       }, 'syncing the backup');
       const result = JSON.parse(await this.#readText(response));
