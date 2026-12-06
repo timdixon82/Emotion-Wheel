@@ -303,7 +303,8 @@ seconds while connected, pauses on failure, and requires confirmation after
 reload or reconnection. A recovery snapshot precedes applying remote data.
 The baseline is stored locally, with full own records, unlike shared bookmarks.
 Drive updates use the v2 JSON ETag and an exact If-Match header, create a new
-pinned revision, and pause when Google rejects a stale update or cannot supply
+revision without pinning it (Drive allows only 200 kept-forever revisions per
+file, and pinning every sync hit that limit with HTTP 400), and pause when Google rejects a stale update or cannot supply
 a baseline. Revision limits must pause safely; there is no automatic revision
 deletion. An ambiguous upload is not automatically retried.
 
