@@ -19,8 +19,21 @@
   // Only plain text is kept, capped in length, and shown with textContent.
   async function driveErrorReason(response) {
     try {
-      const text = (await response.text()).slice(0, 4096);
-      const body = JSON.parse(text);
+      if (!response.body) return '';
+      const reader = response.body.getReader();
+      const chunks = [];
+      let size = 0;
+      while (size < 4096) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        size += value.byteLength;
+      }
+      await reader.cancel().catch(() => {});
+      const bytes = new Uint8Array(size);
+      let offset = 0;
+      for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+      const body = JSON.parse(new TextDecoder().decode(bytes.subarray(0, 4096)));
       const raw = body?.error?.message || body?.error?.errors?.[0]?.reason || '';
       return String(raw).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
     } catch {
@@ -127,11 +140,14 @@
         if (response.status === 429) throw new Error('Google Drive is busy. Try again later.');
         if (response.status === 400) {
           const reason = await driveErrorReason(response);
-          const error = new Error(`Google Drive rejected the request (HTTP 400${reason ? `: ${reason}` : ''}). Your local data is unchanged. Choose Sync Now to try again. If the problem continues, choose Save to Drive to make a fresh copy, and keep your local data until it succeeds.`);
+          const nextSteps = operation === 'syncing the backup'
+            ? ' Choose Sync Now to try again. If it keeps failing, choose Save to Drive to make a fresh copy.'
+            : ' Try again. If it keeps failing, check your Google account.';
+          const error = new Error(`Google Drive rejected the request (HTTP 400${reason ? `: ${reason}` : ''}). Your local data is unchanged.${nextSteps}`);
           error.code = 'drive-rejected';
           throw error;
         }
-        throw new Error(`Google Drive could not complete the request (HTTP ${response.status}). Your local data is unchanged. Wait a few minutes, then choose Sync Now to try again.`);
+        throw new Error(`Google Drive could not complete the request (HTTP ${response.status}). Your local data is unchanged. Wait a few minutes, then try again.`);
       }
       return response;
     }
